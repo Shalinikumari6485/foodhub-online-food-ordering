@@ -1,0 +1,25 @@
+# Secrets / environment-specific configuration
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated builds
+node_modules/
+**/node_modules/
+target/
+**/target/
+dist/
+**/dist/
+coverage/
+**/.vite/
+
+# Logs, caches and temp files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

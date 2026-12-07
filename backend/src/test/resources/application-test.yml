@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:foodhub_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate: { ddl-auto: create-drop }
+    open-in-view: false
+  sql:
+    init: { mode: never }
+app:
+  seed-demo-data: true
+  demo-password: test-only-password
+  jwt:
+    secret: test-jwt-secret-key-that-is-at-least-32-bytes-long
+    expiration-ms: 3600000

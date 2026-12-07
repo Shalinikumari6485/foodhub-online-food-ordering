@@ -1,0 +1,23 @@
+erDiagram
+  USERS ||--o{ RESTAURANTS : owns
+  RESTAURANTS ||--o{ FOOD_CATEGORIES : groups
+  FOOD_CATEGORIES ||--o{ MENU_ITEMS : contains
+  USERS ||--o{ CUSTOMER_ORDERS : places
+  RESTAURANTS ||--o{ CUSTOMER_ORDERS : receives
+  CUSTOMER_ORDERS ||--|{ ORDER_LINES : includes
+  MENU_ITEMS ||--o{ ORDER_LINES : references
+  CUSTOMER_ORDERS ||--o| PAYMENTS : charged_by
+  CUSTOMER_ORDERS ||--o| DELIVERY_ASSIGNMENTS : delivered_by
+  USERS ||--o{ DELIVERY_ASSIGNMENTS : fulfills
+  USERS ||--o{ REVIEWS : writes
+  RESTAURANTS ||--o{ REVIEWS : receives
+  CUSTOMER_ORDERS ||--o| REVIEWS : qualifies
+  USERS { bigint id PK string email UK string password_hash string role }
+  RESTAURANTS { bigint id PK bigint owner_id FK string name string cuisine int delivery_fee_cents }
+  FOOD_CATEGORIES { bigint id PK bigint restaurant_id FK string name }
+  MENU_ITEMS { bigint id PK bigint category_id FK string name int price_cents bool vegetarian }
+  CUSTOMER_ORDERS { bigint id PK bigint customer_id FK bigint restaurant_id FK string status int total_cents }
+  ORDER_LINES { bigint id PK bigint order_id FK bigint menu_item_id FK int unit_price_cents int quantity }
+  PAYMENTS { bigint id PK bigint order_id FK string status string provider int amount_cents }
+  DELIVERY_ASSIGNMENTS { bigint id PK bigint order_id FK bigint partner_id FK string status }
+  REVIEWS { bigint id PK bigint customer_id FK bigint restaurant_id FK bigint order_id FK int rating }

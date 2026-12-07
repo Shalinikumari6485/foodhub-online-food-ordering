@@ -1,0 +1,35 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: foodhub-api
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/foodhub?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:foodhub}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: "${DDL_AUTO:update}"
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  sql:
+    init:
+      mode: never
+  jackson:
+    default-property-inclusion: non_null
+app:
+  jwt:
+    secret: "${JWT_SECRET}"
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  seed-demo-data: ${SEED_DEMO_DATA:true}
+  demo-password: ${DEMO_PASSWORD}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+logging:
+  level:
+    com.foodhub: INFO

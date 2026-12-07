@@ -1,0 +1,4 @@
+package com.foodhub.domain;
+import jakarta.persistence.*; import lombok.*; import java.time.Instant;
+@Entity @Table(name="reviews",uniqueConstraints=@UniqueConstraint(columnNames="order_id")) @Getter @Setter @NoArgsConstructor
+public class Review { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @ManyToOne(fetch=FetchType.LAZY,optional=false) private AppUser customer; @ManyToOne(fetch=FetchType.LAZY,optional=false) private Restaurant restaurant; @OneToOne(fetch=FetchType.LAZY,optional=false) private CustomerOrder order; @Column(nullable=false) private int rating; @Column(length=1000) private String comment; private Instant createdAt=Instant.now(); public Review(AppUser c,Restaurant r,CustomerOrder o,int rating,String comment){customer=c;restaurant=r;order=o;this.rating=rating;this.comment=comment;} }

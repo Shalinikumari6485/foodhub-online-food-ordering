@@ -1,0 +1,4 @@
+package com.foodhub.domain;
+import com.foodhub.domain.Enums.PaymentStatus; import jakarta.persistence.*; import lombok.*; import java.time.Instant;
+@Entity @Table(name="payments") @Getter @Setter @NoArgsConstructor
+public class Payment { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @OneToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="order_id",nullable=false,unique=true) private CustomerOrder order; @Enumerated(EnumType.STRING) @Column(nullable=false,length=20) private PaymentStatus status=PaymentStatus.PENDING; @Column(nullable=false,length=40) private String provider="MOCK"; @Column(length=100) private String transactionReference; private int amountCents; @Column(nullable=false,updatable=false) private Instant createdAt=Instant.now(); public Payment(CustomerOrder order){this.order=order;this.amountCents=order.getTotalCents();} }

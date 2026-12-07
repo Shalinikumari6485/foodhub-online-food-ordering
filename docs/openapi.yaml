@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: FoodHub REST API
+  version: 1.0.0
+  description: Implemented Spring Boot REST API. Order totals are calculated server-side; mock payments have no real payment capability.
+servers:
+  - url: http://localhost:8080/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      security: []
+      summary: Register a customer, restaurant owner, or delivery partner (not admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterRequest'}
+      responses:
+        '201': {description: Created; token and user returned}
+        '400': {description: Invalid request}
+        '403': {description: Admin role cannot self-register}
+        '409': {description: Email already exists}
+  /auth/login:
+    post:
+      security: []
+      summary: Login and receive a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+      responses:
+        '200': {description: JWT and user}
+        '401': {description: Invalid credentials}
+  /auth/me:
+    get:
+      summary: Get the authenticated user profile
+      responses:
+        '200': {description: User profile}
+        '401': {description: Unauthorized}
+  /restaurants:
+    get:
+      security: []
+      summary: Search and page active restaurants
+      parameters:
+        - {in: query, name: q, schema: {type: string}}
+        - {in: query, name: cuisine, schema: {type: string}}
+        - {in: query, name: maxDeliveryFeeCents, schema: {type: integer}}
+        - {in: query, name: vegetarian, schema: {type: boolean}, description: Only restaurants with an available vegetarian menu item}
+        - {in: query, name: page, schema: {type: integer, default: 0}}
+        - {in: query, name: size, schema: {type: integer, default: 20, maximum: 100}}
+        - {in: query, name: sort, schema: {type: string, example: 'name,asc'}}
+      responses: {'200': {description: Page envelope with content and metadata}}
+  /restaurants/{id}:
+    get:
+      security: []
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      responses: {'200': {description: Restaurant}, '404': {description: Not found}}
+  /restaurants/{id}/categories:
+    get:
+      security: []
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      responses: {'200': {description: Restaurant menu categories}}
+  /restaurants/{id}/menu:
+    get:
+      security: []
+      summary: Filter, sort and page menu items
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
+        - {in: query, name: q, schema: {type: string}}
+        - {in: query, name: categoryId, schema: {type: integer, format: int64}}
+        - {in: query, name: vegetarian, schema: {type: boolean}}
+        - {in: query, name: minPriceCents, schema: {type: integer}}
+        - {in: query, name: maxPriceCents, schema: {type: integer}}
+        - {in: query, name: page, schema: {type: integer, default: 0}}
+        - {in: query, name: size, schema: {type: integer, default: 100, maximum: 100}}
+        - {in: query, name: sort, schema: {type: string, example: 'priceCents,asc'}}
+      responses: {'200': {description: Page envelope of available menu items}}
+  /menu:
+    get:
+      security: []
+      summary: Search menu items across one restaurant
+      parameters:
+        - {in: query, name: restaurantId, required: true, schema: {type: integer, format: int64}}
+        - {in: query, name: q, schema: {type: string}}
+        - {in: query, name: categoryId, schema: {type: integer, format: int64}}
+        - {in: query, name: vegetarian, schema: {type: boolean}}
+        - {in: query, name: page, schema: {type: integer, default: 0}}
+        - {in: query, name: size, schema: {type: integer, default: 20, maximum: 100}}
+        - {in: query, name: sort, schema: {type: string}}
+      responses: {'200': {description: Page of menu items}}
+  /orders:
+    get:
+      summary: Get current customer's paginated orders
+      parameters:
+        - {in: query, name: page, schema: {type: integer, default: 0}}
+        - {in: query, name: size, schema: {type: integer, default: 20}}
+        - {in: query, name: sort, schema: {type: string}}
+        - {in: query, name: status, schema: {$ref: '#/components/schemas/OrderStatus'}}
+      responses: {'200': {description: Page of own orders}, '403': {description: Wrong role}}
+    post:
+      summary: Place an order; price is looked up by the server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderRequest'}
+      responses: {'200': {description: Created order}, '400': {description: Invalid item, address or quantity}}
+  /orders/{id}:
+    get:
+      summary: Read an order if customer, assigned partner, restaurant owner, or admin
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      responses: {'200': {description: Order detail and items}, '403': {description: Not permitted}, '404': {description: Not found}}
+  /payments/mock:
+    post:
+      summary: Mark an owned order paid using the mock payment adapter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [orderId], properties: {orderId: {type: integer, format: int64}}}
+      responses: {'200': {description: Mock payment result}, '403': {description: Not customer's order}}
+  /reviews:
+    post:
+      summary: Review an owned delivered order (one review per order)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [orderId, rating], properties: {orderId: {type: integer, format: int64}, restaurantId: {type: integer, format: int64}, rating: {type: integer, minimum: 1, maximum: 5}, comment: {type: string}}}
+      responses: {'200': {description: Review recorded}, '403': {description: Order not eligible}, '409': {description: Already reviewed}}
+  /owner/restaurants:
+    get:
+      summary: List restaurants owned by current owner
+      responses: {'200': {description: Owner's restaurants}}
+    post:
+      summary: Create restaurant for current owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name, cuisine, address], properties: {name: {type: string}, cuisine: {type: string}, address: {type: string}, description: {type: string}, imageUrl: {type: string}}}
+      responses: {'200': {description: Created restaurant}}
+  /owner/menu:
+    post:
+      summary: Create menu item for an owned restaurant
+      responses: {'200': {description: Created menu item}, '403': {description: Not restaurant owner}}
+  /owner/orders:
+    get:
+      summary: List and filter owner's orders
+      parameters:
+        - {in: query, name: page, schema: {type: integer, default: 0}}
+        - {in: query, name: size, schema: {type: integer, default: 20}}
+        - {in: query, name: sort, schema: {type: string}}
+        - {in: query, name: status, schema: {$ref: '#/components/schemas/OrderStatus'}}
+      responses: {'200': {description: Page of owner orders}}
+  /owner/orders/{id}:
+    patch:
+      summary: Advance owner's order through allowed states
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [status], properties: {status: {$ref: '#/components/schemas/OrderStatus'}}}
+      responses: {'200': {description: Updated order}, '403': {description: Not this restaurant's order}, '409': {description: Invalid state transition}}
+  /delivery/assignments:
+    get:
+      summary: List assignments for current delivery partner
+      responses: {'200': {description: Delivery assignments}}
+  /delivery/assignments/{id}:
+    patch:
+      summary: Advance assigned delivery through OUT_FOR_DELIVERY and DELIVERED
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [status], properties: {status: {type: string, enum: [OUT_FOR_DELIVERY, DELIVERED]}}}
+      responses: {'200': {description: Updated assignment}, '403': {description: Not assigned partner}, '409': {description: Invalid transition}}
+  /admin/users:
+    get:
+      summary: Paginated user inventory
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}]
+      responses: {'200': {description: Page of users}, '403': {description: Admin role required}}
+  /admin/restaurants:
+    get:
+      summary: Paginated restaurant inventory
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}]
+      responses: {'200': {description: Page of restaurants}}
+  /admin/orders:
+    get:
+      summary: Paginated admin order monitoring with optional status filter
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Size'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {in: query, name: status, schema: {$ref: '#/components/schemas/OrderStatus'}}
+      responses: {'200': {description: Page of orders}}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Page: {in: query, name: page, schema: {type: integer, default: 0}}
+    Size: {in: query, name: size, schema: {type: integer, default: 50, maximum: 100}}
+    Sort: {in: query, name: sort, schema: {type: string, example: 'id,asc'}}
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 8}
+        fullName: {type: string, minLength: 2, maxLength: 100}
+        role: {type: string, enum: [CUSTOMER, RESTAURANT_OWNER, DELIVERY_PARTNER]}
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string}
+    OrderRequest:
+      type: object
+      required: [restaurantId, deliveryAddress, items]
+      properties:
+        restaurantId: {type: integer, format: int64}
+        deliveryAddress: {type: string, minLength: 8, maxLength: 500}
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [menuItemId, quantity]
+            properties:
+              menuItemId: {type: integer, format: int64}
+              quantity: {type: integer, minimum: 1, maximum: 50}
+    OrderStatus:
+      type: string
+      enum: [PLACED, CONFIRMED, PREPARING, READY_FOR_PICKUP, OUT_FOR_DELIVERY, DELIVERED, CANCELLED]

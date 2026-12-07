@@ -1,0 +1,4 @@
+package com.foodhub.domain;
+import jakarta.persistence.*; import lombok.*;
+@Entity @Table(name="order_lines") @Getter @Setter @NoArgsConstructor
+public class OrderLine { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="order_id",nullable=false) private CustomerOrder order; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="menu_item_id",nullable=false) private MenuItem menuItem; @Column(nullable=false,length=140) private String itemNameSnapshot; private int unitPriceCents; private int quantity; public OrderLine(CustomerOrder order,MenuItem item,int quantity){this.order=order;this.menuItem=item;this.itemNameSnapshot=item.getName();this.unitPriceCents=item.getPriceCents();this.quantity=quantity;} }

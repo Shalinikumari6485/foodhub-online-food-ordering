@@ -1,0 +1,4 @@
+package com.foodhub.domain;
+import jakarta.persistence.*; import lombok.*; import java.time.Instant;
+@Entity @Table(name="delivery_assignments") @Getter @Setter @NoArgsConstructor
+public class DeliveryAssignment { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @OneToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="order_id",nullable=false,unique=true) private CustomerOrder order; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="partner_id",nullable=false) private AppUser partner; @Column(nullable=false,length=30) private String status="ASSIGNED"; @Column(nullable=false,updatable=false) private Instant assignedAt=Instant.now(); private Instant deliveredAt; public DeliveryAssignment(CustomerOrder order,AppUser partner){this.order=order;this.partner=partner;} }
